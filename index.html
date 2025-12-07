@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Orçamentos - Marcenaria</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f4f4f4;
+    }
+    h1, h2, h3 {
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    label {
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="url"] {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      margin-bottom: 8px;
+    }
+    input[type="number"] {
+      text-align: right;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .col-3 { flex: 1 1 25%; min-width: 150px; }
+    .col-4 { flex: 1 1 33%; min-width: 160px; }
+    .col-6 { flex: 1 1 50%; min-width: 200px; }
+    .col-12 { flex: 1 1 100%; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid #eee;
+      padding: 6px 4px;
+      text-align: left;
+    }
+    th {
+      background: #fafafa;
+    }
+    td.num {
+      text-align: right;
+    }
+    button {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .btn-danger {
+      background: #ef4444;
+      color: #fff;
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 2px 0;
+      font-size: 0.9rem;
+    }
+    .summary-line strong {
+      font-weight: 600;
+    }
+    .summary-total {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-top: 8px;
+      border-top: 1px solid #ddd;
+      padding-top: 6px;
+    }
+    .lucro-box {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      background: #ecfdf3;
+      border: 1px solid #bbf7d0;
+      font-size: 0.9rem;
+    }
+    .lucro-valor {
+      font-size: 1rem;
+      font-weight: bold;
+    }
+    .logo-preview {
+      max-height: 60px;
+      margin-bottom: 8px;
+    }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #ddd; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>App de Orçamentos - Marcenaria</h1>
+    <p class="no-print" style="font-size:0.9rem;">
+      Preencha os dados da marcenaria, do cliente, use a <strong>Biblioteca de Itens</strong> para montar o orçamento,
+      clique em <strong>Calcular orçamento</strong> e depois use <strong>Imprimir / Gerar PDF</strong>.
+    </p>
+
+    <!-- DADOS DA MARCENARIA -->
+    <div class="card">
+      <h2>Dados da Marcenaria</h2>
+      <div class="row no-print">
+        <div class="col-6">
+          <label>Nome da marcenaria (fantasia)</label>
+          <input type="text" id="nomeMarcenaria" placeholder="Ex: Marcenaria Silva Planejados" />
+        </div>
+        <div class="col-6">
+          <label>Responsável</label>
+          <input type="text" id="responsavelMarcenaria" placeholder="Ex: João da Silva" />
+        </div>
+        <div class="col-4">
+          <label>CNPJ / CPF</label>
+          <input type="text" id="cnpjCpf" placeholder="Ex: 00.000.000/0001-00" />
+        </div>
+        <div class="col-4">
+          <label>Telefone / WhatsApp</label>
+          <input type="text" id="telefone" placeholder="Ex: (11) 99999-9999" />
+        </div>
+        <div class="col-4">
+          <label>E-mail</label>
+          <input type="text" id="email" placeholder="Ex: contato@marcenaria.com" />
+        </div>
+        <div class="col-6">
+          <label>Site / Instagram</label>
+          <input type="text" id="siteInsta" placeholder="Ex: @marcenariasilva" />
+        </div>
+        <div class="col-6">
+          <label>URL da logo (opcional)</label>
+          <input type="url" id="logoUrl" placeholder="Cole aqui o link da sua logo (imagem)" />
+        </div>
+      </div>
+
+      <!-- Cabeçalho que sai no orçamento / PDF -->
+      <div style="display:flex; gap:12px; align-items:center; margin-top:8px;">
+        <div>
+          <img id="logoEmpresaPreview" class="logo-preview" alt="Logo da marcenaria" style="display:none;">
+        </div>
+        <div style="font-size:0.9rem;">
+          <div><strong id="headerNomeMarcenaria">[Nome da Marcenaria]</strong></div>
+          <div id="headerResponsavel">Responsável: -</div>
+          <div id="headerCnpjCpf">CNPJ/CPF: -</div>
+          <div id="headerContato">Contato: -</div>
+          <div id="headerSiteInsta">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIGURAÇÕES GERAIS -->
+    <div class="card">
+      <h2>Configurações de Cálculo</h2>
+      <div class="row">
+        <div class="col-3">
+          <label>Mão de obra (%)</label>
+          <input type="number" id="maoObraPerc" value="30" step="0.1" />
+        </div>
+        <div class="col-3">
+          <label>Impostos (%)</label>
+          <input type="number" id="impostosPerc" value="12" step="0.1" />
+        </div>
+        <div class="col-3">
+          <label>Margem (%)</label>
+          <input type="number" id="margemPerc" value="20" step="0.1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- DADOS DO CLIENTE / PROJETO -->
+    <div class="card">
+      <h2>Dados do Cliente e Projeto</h2>
+      <div class="row">
+        <div class="col-6">
+          <label>Nome do cliente</label>
+          <input type="text" id="cliente" placeholder="Ex: João Silva" />
+        </div>
+        <div class="col-6">
+          <label>Ambiente</label>
+          <input type="text" id="ambiente" placeholder="Ex: Cozinha planejada" />
+        </div>
+        <div class="col-4">
+          <label>Data do orçamento</label>
+          <input type="text" id="dataOrcamento" placeholder="Ex: 07/12/2025" />
+        </div>
+        <div class="col-4">
+          <label>Validade (dias)</label>
+          <input type="number" id="validadeDias" value="7" />
+        </div>
+        <div class="col-4">
+          <label>Código do projeto</label>
+          <input type="text" id="codigoProjeto" placeholder="Ex: 2025-001" />
+        </div>
+      </div>
+    </div>
+
+    <!-- BIBLIOTECA DE ITENS (PLANILHA PADRÃO) -->
+    <div class="card no-print">
+      <h2>Biblioteca de Itens da Marcenaria</h2>
+      <p style="font-size:0.85rem;">
+        Esta é a sua <strong>planilha base</strong> de itens. Clique em <strong>“Usar no orçamento”</strong> para
+        jogar o item na aba <em>Itens do orçamento</em>.  
+        <br>Você pode editar essa lista direto no código (array <code>catalogItems</code>).
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Unidade</th>
+            <th>Custo Unit. (R$)</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCatalogo">
+          <!-- preenchido via JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- MATERIAIS / ITENS DO ORÇAMENTO -->
+    <div class="card">
+      <h2>Itens do Orçamento</h2>
+      <p style="font-size:0.85rem;">
+        Use a biblioteca acima para inserir itens rapidamente, ou adicione manualmente aqui.
+      </p>
+
+      <table id="tabelaItens">
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Qtd</th>
+            <th>Unidade</th>
+            <th>Custo Unitário (R$)</th>
+            <th>Total (R$)</th>
+            <th class="no-print">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyItens">
+          <!-- Linhas via JS -->
+        </tbody>
+      </table>
+      <div class="no-print" style="margin-top:8px;">
+        <button class="btn-secondary" onclick="adicionarItem()">+ Adicionar item manual</button>
+      </div>
+    </div>
+
+    <!-- RESUMO FINANCEIRO + LUCRO LÍQUIDO -->
+    <div class="card">
+      <h2>Resumo Financeiro</h2>
+      <div id="resumoValores">
+        <div class="summary-line">
+          <span>Custo de materiais:</span>
+          <span>R$ <strong id="custoMateriais">0,00</strong></span>
+        </div>
+        <div class="summary-line">
+          <span>Mão de obra (<span id="maoObraPercLabel">30</span>%):</span>
+          <span>R$ <strong id="maoObraValor">0,00</strong></span>
+        </div>
+        <div class="summary-line">
+          <span>Impostos (<span id="impostosPercLabel">12</span>%):</span>
+          <span>R$ <strong id="impostosValor">0,00</strong></span>
+        </div>
+        <div class="summary-line">
+          <span>Margem (<span id="margemPercLabel">20</span>%):</span>
+          <span>R$ <strong id="margemValor">0,00</strong></span>
+        </div>
+        <div class="summary-total">
+          Preço final para o cliente: R$ <span id="precoFinal">0,00</span>
+        </div>
+
+        <!-- BLOCO DE LUCRO LÍQUIDO -->
+        <div class="lucro-box">
+          <div>Lucro líquido do projeto:</div>
+          <div class="lucro-valor">
+            R$ <span id="lucroLiquidoValor">0,00</span>
+            <span style="font-size:0.85rem;">( <span id="lucroPercVenda">0,00</span>% do preço final )</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print" style="margin-top:10px;">
+        <button class="btn-primary" onclick="calcularOrcamento()">Calcular orçamento</button>
+        <button class="btn-secondary" onclick="window.print()">Imprimir / Gerar PDF</button>
+      </div>
+    </div>
+
+    <!-- VISUAL DO ORÇAMENTO (PARA PDF) -->
+    <div class="card">
+      <h2>Visual do Orçamento</h2>
+      <div id="orcamentoPreview" style="font-size:0.9rem; line-height:1.4;">
+        <!-- Cabeçalho com dados da marcenaria já processados -->
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+          <div>
+            <img id="logoEmpresaPreviewPrint" class="logo-preview" alt="Logo da marcenaria" style="display:none;">
+          </div>
+          <div style="font-size:0.9rem;">
+            <div><strong id="prevNomeMarcenaria">[Nome da Marcenaria]</strong></div>
+            <div id="prevResponsavelMarcenaria">Responsável: -</div>
+            <div id="prevCnpjCpf">CNPJ/CPF: -</div>
+            <div id="prevContatoMarcenaria">Contato: -</div>
+            <div id="prevSiteInsta">-</div>
+          </div>
+        </div>
+
+        <p><strong>Cliente:</strong> <span id="prevCliente">-</span></p>
+        <p><strong>Ambiente:</strong> <span id="prevAmbiente">-</span></p>
+        <p><strong>Código do projeto:</strong> <span id="prevCodigoProjeto">-</span></p>
+        <p><strong>Data do orçamento:</strong> <span id="prevDataOrcamento">-</span></p>
+        <p><strong>Validade:</strong> <span id="prevValidade">-</span></p>
+
+        <h3>Itens do projeto</h3>
+        <table id="tabelaPreview">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th>Qtd</th>
+              <th>Un.</th>
+              <th>Unitário (R$)</th>
+              <th>Total (R$)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyPreview">
+          </tbody>
+        </table>
+
+        <h3>Resumo de valores</h3>
+        <p>Custo de materiais: <strong>R$ <span id="prevCustoMateriais">0,00</span></strong></p>
+        <p>Mão de obra: <strong>R$ <span id="prevMaoObra">0,00</span></strong></p>
+        <p>Impostos: <strong>R$ <span id="prevImpostos">0,00</span></strong></p>
+        <p>Margem: <strong>R$ <span id="prevMargem">0,00</span></strong></p>
+        <p>Lucro líquido do projeto:
+          <strong>R$ <span id="prevLucroLiquido">0,00</span></strong>
+          (<span id="prevLucroPercVenda">0,00</span>% do preço final)
+        </p>
+        <p style="font-size:1.05rem; margin-top:6px;">
+          Preço final do projeto: <strong>R$ <span id="prevPrecoFinal">0,00</span></strong>
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function formatarValor(valor) {
+      return valor.toFixed(2).replace('.', ',');
+    }
+
+    // ---- BIBLIOTECA DE ITENS PADRÃO ----
+    // SUBSTITUA / EDITE ESTA LISTA COM OS ITENS QUE VOCÊ JÁ USA NA SUA MARCENARIA
+    const catalogItems = [
+      { desc: "MDF 18mm Branco TX", cat: "Madeira", un: "m²", custoUnit: 95 },
+      { desc: "MDF 15mm Branco TX", cat: "Madeira", un: "m²", custoUnit: 82 },
+      { desc: "MDF 18mm Freijó", cat: "Madeira", un: "m²", custoUnit: 110 },
+      { desc: "Dobradiça 35mm com amortecedor", cat: "Ferragem", un: "un", custoUnit: 5.2 },
+      { desc: "Dobradiça 35mm simples", cat: "Ferragem", un: "un", custoUnit: 2.5 },
+      { desc: "Corrediça telescópica 45mm", cat: "Ferragem", un: "par", custoUnit: 18 },
+      { desc: "Corrediça oculta slow motion", cat: "Ferragem", un: "par", custoUnit: 45 },
+      { desc: "Puxador alumínio perfil", cat: "Ferragem", un: "m", custoUnit: 28 },
+      { desc: "Fita de borda PVC 22mm", cat: "Acabamento", un: "m", custoUnit: 1.2 },
+      { desc: "Fita de borda PVC 35mm", cat: "Acabamento", un: "m", custoUnit: 1.8 },
+      { desc: "Laca PU alto brilho", cat: "Acabamento", un: "m²", custoUnit: 80 },
+      { desc: "Vidro incolor 4mm", cat: "Vidro", un: "m²", custoUnit: 65 },
+      { desc: "Espelho 4mm", cat: "Vidro", un: "m²", custoUnit: 95 },
+      { desc: "Pistão a gás 60N", cat: "Ferragem", un: "un", custoUnit: 10 },
+      { desc: "Parafusos / ferragens diversas", cat: "Ferragem", un: "kit", custoUnit: 40 }
+    ];
+
+    function renderCatalog() {
+      const tbody = document.getElementById("tbodyCatalogo");
+      tbody.innerHTML = "";
+      catalogItems.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.desc}</td>
+          <td>${item.cat}</td>
+          <td>${item.un}</td>
+          <td class="num">${formatarValor(item.custoUnit)}</td>
+          <td>
+            <button class="btn-primary" onclick="usarCatalogo(${index})">Usar no orçamento</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function usarCatalogo(idx) {
+      const item = catalogItems[idx];
+      // por padrão entra com quantidade 1 (você ajusta depois)
+      adicionarItem(item.desc, item.cat, 1, item.un, item.custoUnit);
+      calcularOrcamento();
+    }
+
+    // ------------------------------------
+
+    function atualizarDadosMarcenaria() {
+      const nome = document.getElementById("nomeMarcenaria").value || "[Nome da Marcenaria]";
+      const resp = document.getElementById("responsavelMarcenaria").value || "-";
+      const cnpjCpf = document.getElementById("cnpjCpf").value || "-";
+      const tel = document.getElementById("telefone").value || "";
+      const email = document.getElementById("email").value || "";
+      const siteInsta = document.getElementById("siteInsta").value || "-";
+      const logoUrl = document.getElementById("logoUrl").value || "";
+
+      const contatoTexto = [tel, email].filter(Boolean).join(" | ");
+
+      // Cabeçalho topo (edição)
+      document.getElementById("headerNomeMarcenaria").innerText = nome;
+      document.getElementById("headerResponsavel").innerText = "Responsável: " + resp;
+      document.getElementById("headerCnpjCpf").innerText = "CNPJ/CPF: " + cnpjCpf;
+      document.getElementById("headerContato").innerText = contatoTexto ? ("Contato: " + contatoTexto) : "Contato: -";
+      document.getElementById("headerSiteInsta").innerText = siteInsta;
+
+      // Cabeçalho do preview / PDF
+      document.getElementById("prevNomeMarcenaria").innerText = nome;
+      document.getElementById("prevResponsavelMarcenaria").innerText = "Responsável: " + resp;
+      document.getElementById("prevCnpjCpf").innerText = "CNPJ/CPF: " + cnpjCpf;
+      document.getElementById("prevContatoMarcenaria").innerText = contatoTexto ? ("Contato: " + contatoTexto) : "Contato: -";
+      document.getElementById("prevSiteInsta").innerText = siteInsta;
+
+      // Logo
+      const logoImg = document.getElementById("logoEmpresaPreview");
+      const logoImgPrint = document.getElementById("logoEmpresaPreviewPrint");
+      if (logoUrl) {
+        logoImg.src = logoUrl;
+        logoImg.style.display = "block";
+        logoImgPrint.src = logoUrl;
+        logoImgPrint.style.display = "block";
+      } else {
+        logoImg.style.display = "none";
+        logoImgPrint.style.display = "none";
+      }
+    }
+
+    function adicionarItem(descricao = "", categoria = "", qtd = 1, unidade = "un", custoUnit = 0) {
+      const tbody = document.getElementById("tbodyItens");
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td><input type="text" class="desc" value="${descricao}"></td>
+        <td><input type="text" class="cat" value="${categoria}"></td>
+        <td><input type="number" class="qtd" step="0.01" value="${qtd}"></td>
+        <td><input type="text" class="un" value="${unidade}"></td>
+        <td><input type="number" class="custoUnit" step="0.01" value="${custoUnit}"></td>
+        <td class="num totalItem">0,00</td>
+        <td class="no-print">
+          <button class="btn-danger" onclick="removerItem(this)">X</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removerItem(botao) {
+      const tr = botao.closest("tr");
+      tr.remove();
+      calcularOrcamento();
+    }
+
+    function lerItens() {
+      const linhas = document.querySelectorAll("#tbodyItens tr");
+      const itens = [];
+      linhas.forEach((linha) => {
+        const desc = linha.querySelector(".desc").value || "";
+        const cat = linha.querySelector(".cat").value || "";
+        const qtd = parseFloat((linha.querySelector(".qtd").value || "0").replace(",", ".")) || 0;
+        const un = linha.querySelector(".un").value || "";
+        const custoUnit = parseFloat((linha.querySelector(".custoUnit").value || "0").replace(",", ".")) || 0;
+        const total = qtd * custoUnit;
+
+        itens.push({ desc, cat, qtd, un, custoUnit, total, linha });
+      });
+      return itens;
+    }
+
+    function calcularOrcamento() {
+      atualizarDadosMarcenaria();
+
+      const maoObraPerc = parseFloat((document.getElementById("maoObraPerc").value || "0").replace(",", ".")) || 0;
+      const impostosPerc = parseFloat((document.getElementById("impostosPerc").value || "0").replace(",", ".")) || 0;
+      const margemPerc = parseFloat((document.getElementById("margemPerc").value || "0").replace(",", ".")) || 0;
+
+      document.getElementById("maoObraPercLabel").innerText = maoObraPerc;
+      document.getElementById("impostosPercLabel").innerText = impostosPerc;
+      document.getElementById("margemPercLabel").innerText = margemPerc;
+
+      const itens = lerItens();
+      let somaMateriais = 0;
+      itens.forEach((item) => {
+        somaMateriais += item.total;
+        item.linha.querySelector(".totalItem").innerText = formatarValor(item.total);
+      });
+
+      const maoObra = somaMateriais * (maoObraPerc / 100);
+      const impostos = somaMateriais * (impostosPerc / 100);
+      const margem = somaMateriais * (margemPerc / 100);
+      const precoFinal = somaMateriais + maoObra + impostos + margem;
+
+      const lucroLiquido = margem; // aqui considero margem como lucro
+      const lucroPercVenda = precoFinal > 0 ? (lucroLiquido / precoFinal) * 100 : 0;
+
+      document.getElementById("custoMateriais").innerText = formatarValor(somaMateriais);
+      document.getElementById("maoObraValor").innerText = formatarValor(maoObra);
+      document.getElementById("impostosValor").innerText = formatarValor(impostos);
+      document.getElementById("margemValor").innerText = formatarValor(margem);
+      document.getElementById("precoFinal").innerText = formatarValor(precoFinal);
+      document.getElementById("lucroLiquidoValor").innerText = formatarValor(lucroLiquido);
+      document.getElementById("lucroPercVenda").innerText = formatarValor(lucroPercVenda);
+
+      atualizarPreview(itens, somaMateriais, maoObra, impostos, margem, precoFinal, lucroLiquido, lucroPercVenda);
+    }
+
+    function atualizarPreview(itens, somaMateriais, maoObra, impostos, margem, precoFinal, lucroLiquido, lucroPercVenda) {
+      const cliente = document.getElementById("cliente").value || "-";
+      const ambiente = document.getElementById("ambiente").value || "-";
+      const codigoProjeto = document.getElementById("codigoProjeto").value || "-";
+      const dataOrcamento = document.getElementById("dataOrcamento").value || "-";
+      const validadeDias = parseInt(document.getElementById("validadeDias").value) || 0;
+
+      document.getElementById("prevCliente").innerText = cliente;
+      document.getElementById("prevAmbiente").innerText = ambiente;
+      document.getElementById("prevCodigoProjeto").innerText = codigoProjeto;
+      document.getElementById("prevDataOrcamento").innerText = dataOrcamento;
+      document.getElementById("prevValidade").innerText = validadeDias > 0
+        ? `${validadeDias} dias`
+        : "-";
+
+      const tbodyPrev = document.getElementById("tbodyPreview");
+      tbodyPrev.innerHTML = "";
+      itens.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.desc}</td>
+          <td>${item.cat}</td>
+          <td class="num">${item.qtd}</td>
+          <td>${item.un}</td>
+          <td class="num">${formatarValor(item.custoUnit)}</td>
+          <td class="num">${formatarValor(item.total)}</td>
+        `;
+        tbodyPrev.appendChild(tr);
+      });
+
+      document.getElementById("prevCustoMateriais").innerText = formatarValor(somaMateriais);
+      document.getElementById("prevMaoObra").innerText = formatarValor(maoObra);
+      document.getElementById("prevImpostos").innerText = formatarValor(impostos);
+      document.getElementById("prevMargem").innerText = formatarValor(margem);
+      document.getElementById("prevPrecoFinal").innerText = formatarValor(precoFinal);
+      document.getElementById("prevLucroLiquido").innerText = formatarValor(lucroLiquido);
+      document.getElementById("prevLucroPercVenda").innerText = formatarValor(lucroPercVenda);
+    }
+
+    // Itens iniciais
+    window.onload = function () {
+      renderCatalog();             // monta a planilha da biblioteca
+      calcularOrcamento();         // inicializa tudo com zero
+
+      // Atualizar dados da marcenaria quando mudar algo
+      ["nomeMarcenaria","responsavelMarcenaria","cnpjCpf","telefone","email","siteInsta","logoUrl"]
+        .forEach(id => {
+          document.getElementById(id).addEventListener("input", atualizarDadosMarcenaria);
+        });
+    };
+  </script>
+</body>
+</html>
